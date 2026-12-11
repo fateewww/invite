@@ -227,23 +227,45 @@ function play(dt){
  if(dist<END){dist=Math.min(END,dist+dt*(1+.4*dist/END))}else if((lit+=dt)>1.2)return onFinish();
  jump=Math.max(0,jump-dt);slide=Math.max(0,slide-dt);hurt=Math.max(0,hurt-dt);x+=(lane-x)*Math.min(1,dt*14);
 
+ // === ДОРОЖКА (ТЕМНО-СИНИЙ СТЕКЛЯННЫЙ ЭФФЕКТ) ===
  const a=P(3),b=P(-.1);
- g.fillStyle='rgba(255,255,255,0.15)';
- g.beginPath();g.moveTo(X(-1.5,a.p),a.y);g.lineTo(X(1.5,a.p),a.y);g.lineTo(X(1.5,b.p),b.y);g.lineTo(X(-1.5,b.p),b.y);g.fill();
  
- const glassGrad=g.createLinearGradient(0,a.y,0,b.y);
- glassGrad.addColorStop(0,'rgba(255,255,255,0.4)');
- glassGrad.addColorStop(0.5,'rgba(255,255,255,0.05)');
- glassGrad.addColorStop(1,'rgba(255,255,255,0.2)');
- g.fillStyle=glassGrad;
+ // 1. Основной темный фон (синий)
+ const roadBg=g.createLinearGradient(0,a.y,0,b.y);
+ roadBg.addColorStop(0,'#0a1a3a'); // Темнее на горизонте
+ roadBg.addColorStop(1,'#0b1b3a'); // Основной цвет
+ g.fillStyle=roadBg;
  g.beginPath();g.moveTo(X(-1.5,a.p),a.y);g.lineTo(X(1.5,a.p),a.y);g.lineTo(X(1.5,b.p),b.y);g.lineTo(X(-1.5,b.p),b.y);g.fill();
 
- g.strokeStyle='rgba(255,255,255,0.6)';g.lineWidth=2;
- g.beginPath();g.moveTo(X(-1.5,a.p),a.y);g.lineTo(X(1.5,a.p),a.y);g.lineTo(X(1.5,b.p),b.y);g.lineTo(X(-1.5,b.p),b.y);g.closePath();g.stroke();
+ // 2. Стеклянный блик сверху (полупрозрачный белый)
+ const glassShine=g.createLinearGradient(0,a.y,0,b.y);
+ glassShine.addColorStop(0,'rgba(255,255,255,0)');
+ glassShine.addColorStop(0.2,'rgba(255,255,255,0.25)'); // Блик на стекле
+ glassShine.addColorStop(0.5,'rgba(255,255,255,0.05)');
+ glassShine.addColorStop(0.8,'rgba(255,255,255,0.15)'); // Нижний отсвет
+ glassShine.addColorStop(1,'rgba(255,255,255,0)');
+ g.fillStyle=glassShine;
+ g.beginPath();g.moveTo(X(-1.5,a.p),a.y);g.lineTo(X(1.5,a.p),a.y);g.lineTo(X(1.5,b.p),b.y);g.lineTo(X(-1.5,b.p),b.y);g.fill();
 
- g.strokeStyle='rgba(255,255,255,0.3)';g.lineWidth=1;g.setLineDash([10, 10]);
+ // 3. Светящаяся окантовка (стеклянный торец)
+ g.strokeStyle='rgba(130,180,255,0.8)';g.lineWidth=4;
+ g.beginPath();g.moveTo(X(-1.5,a.p),a.y);g.lineTo(X(1.5,a.p),a.y);g.lineTo(X(1.5,b.p),b.y);g.lineTo(X(-1.5,b.p),b.y);g.closePath();g.stroke();
+ 
+ // Тонкая внутренняя окантовка для объема
+ g.strokeStyle='rgba(255,255,255,0.4)';g.lineWidth=1;
+ g.beginPath();g.moveTo(X(-1.5,a.p)+2,a.y);g.lineTo(X(1.5,a.p)-2,a.y);g.lineTo(X(1.5,b.p)-2,b.y);g.lineTo(X(-1.5,b.p)+2,b.y);g.closePath();g.stroke();
+
+ // 4. Светящиеся разделители дорожек
+ g.strokeStyle='rgba(130,180,255,0.4)';g.lineWidth=2;g.setLineDash([15, 15]);
  for(const l of[-.5,.5]){g.beginPath();g.moveTo(X(l,a.p),a.y);g.lineTo(X(l,b.p),b.y);g.stroke()}
  g.setLineDash([]);
+
+ // Блик-отражение от снега (движется)
+ const snowReflect=g.createRadialGradient(X(x,0.5),P(0.5).y,0,X(x,0.5),P(0.5).y,200);
+ snowReflect.addColorStop(0,'rgba(255,255,255,0.1)');
+ snowReflect.addColorStop(1,'rgba(255,255,255,0)');
+ g.fillStyle=snowReflect;
+ g.beginPath();g.moveTo(X(-1.5,a.p),a.y);g.lineTo(X(1.5,a.p),a.y);g.lineTo(X(1.5,b.p),b.y);g.lineTo(X(-1.5,b.p),b.y);g.fill();
 
  if(END-dist<5)tree((END-dist)/2.2+.15);
  for(const o of[...items].reverse()){if(!o.done&&o.d<=dist){o.done=1;hit(o)}const z=(o.d-dist)/2.2;if(!o.gone&&z>-.15&&z<1.8)thing(o,z)}
