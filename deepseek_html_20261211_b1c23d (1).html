@@ -1,0 +1,217 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Snow Surfers — Инкотех</title><script type="module" src="model-viewer.min.js"></script>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0b1b3a;font-family:sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+video,canvas,model-viewer,#glow,#flash{position:fixed;inset:0;width:100%;height:100%}video{object-fit:cover}canvas,#glow,#flash{pointer-events:none}
+#game{transition:opacity .3s}model-viewer{background:transparent;--poster-color:transparent;opacity:0;pointer-events:none}
+.win #game,.win #hint{opacity:0}.win model-viewer{pointer-events:auto;animation:pop .9s forwards}
+@keyframes pop{0%{opacity:0;transform:scale(0)}65%{opacity:1;transform:scale(1.2)}100%{opacity:1;transform:scale(1)}}
+#glow{background:radial-gradient(circle,#ffe9a0aa,transparent 55%);opacity:0}.win #glow{animation:pulse 1s 3 alternate}@keyframes pulse{to{opacity:1}}
+#flash{background:#fff;opacity:0}.win #flash{animation:fl .6s}@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#hint,#msg{position:fixed;left:16px;right:16px;text-align:center;color:#fff;font-weight:bold;text-shadow:0 2px 8px #000;pointer-events:none}
+#hint{top:40%;font-size:26px}#msg{bottom:7%;font-size:24px;opacity:0;transition:opacity 1s .6s}.win #msg{opacity:1}
+#cam{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);padding:12px 20px;border:0;border-radius:30px;background:#ef3f3b;color:#fff}
+#story{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1b3acc;backdrop-filter:blur(6px);z-index:10;transition:opacity .4s}
+#story.hide{opacity:0;pointer-events:none}
+.story-box{max-width:360px;margin:16px;padding:24px;background:#122a5c;border-radius:20px;color:#fff;box-shadow:0 8px 32px #0008;text-align:left}
+.story-box h2{margin:8px 0 12px;font-size:20px;text-align:center}
+.story-box p{margin:0 0 16px;font-size:14px;line-height:1.4;opacity:.9}
+.story-emoji{font-size:56px;text-align:center;animation:bob 1.6s infinite alternate}
+@keyframes bob{to{transform:translateY(-8px)}}
+.legend{background:#0b1b3a;border-radius:12px;padding:12px;font-size:13px}
+.legend-title{font-weight:bold;margin-bottom:6px}
+.legend-row{display:flex;justify-content:space-between;padding:3px 0;opacity:.9}
+#playBtn{display:block;width:100%;margin-top:16px;padding:14px;border:0;border-radius:30px;background:#ef3f3b;color:#fff;font-size:18px;font-weight:bold}
+#playBtn:active{transform:scale(.97)}</style>
+<video id="v" autoplay muted playsinline></video><canvas id="game"></canvas><div id="glow"></div>
+<model-viewer src="inkotech_newyear.glb" camera-controls disable-pan camera-orbit="0deg 90deg 150%" max-camera-orbit="auto auto 600%" max-field-of-view="60deg" touch-action="none"></model-viewer>
+<canvas id="snow"></canvas><div id="flash"></div><div id="hint">Свайпай, чтобы играть</div>
+<div id="msg">С Новым годом!<br><small>Команда Инкотех</small></div><button id="cam" hidden>Включить камеру</button>
+
+<!-- Предистория -->
+<div id="story">
+  <div class="story-box">
+    <div class="story-emoji">⛄</div>
+    <h2>Снеговик-робот спешит на ёлку!</h2>
+    <p>Он потерял свои детали по дороге. Помоги ему добраться до ёлки-хаба и собрать электронные компоненты!</p>
+    <div class="legend">
+      <div class="legend-title">✅ Собирай:</div>
+      <div class="legend-row"><span>🔴 LED ✨</span> +10 очков</div>
+      <div class="legend-row"><span>❄️ Снежинка</span> валюта</div>
+      <div class="legend-row"><span>🔋 Батарейка</span> щит</div>
+      <div class="legend-title" style="margin-top:12px">❌ Избегай (всё с огнём/искрами!):</div>
+      <div class="legend-row"><span>⚡ Искрящий резистор</span> свайп ↑ — перепрыгни</div>
+      <div class="legend-row"><span>💥 Вздутый конденсатор</span> свайп ↓ — подкатись</div>
+      <div class="legend-row"><span>🔥 Горящий чип</span> свайп ← → — объезжай</div>
+    </div>
+    <button id="playBtn">Играть</button>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id),m=document.querySelector('model-viewer'),g=$('game').getContext('2d'),s=$('snow').getContext('2d');
+async function cam(){try{$('v').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('cam').hidden=true}catch(e){$('cam').hidden=false}}
+$('cam').onclick=cam;cam();
+let W,H;function size(){W=innerWidth;H=innerHeight;for(const c of[$('game'),$('snow')]){c.width=W;c.height=H}}size();onresize=size;
+let ac,music,note=0;
+function beep(f,t=0,len=.2,vol=.15){if(!ac)return;const o=ac.createOscillator(),a=ac.createGain(),at=ac.currentTime+t;o.type='triangle';o.frequency.value=f;a.gain.setValueAtTime(vol,at);a.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(a).connect(ac.destination);o.start(at);o.stop(at+len)}
+function audio(){const A=window.AudioContext||window.webkitAudioContext;if(!ac&&A)ac=new A();ac&&ac.resume()}
+let state='idle',dist,lane,x,jump,slide,score,coins,shield,hurt,lit,items;const END=27;
+function start(){state='playing';$('hint').hidden=true;$('story').classList.add('hide');dist=lane=x=jump=slide=score=coins=shield=hurt=lit=0;items=[];
+ let k=0;for(let d=2.5;d<END-2;d+=1.7-.6*d/END){const l=k*2%3-1,type=['short','boom','chip'][k%3];items.push({d,l,type});items.push({d:d+.5,l:(k+1)%3-1,type:['led','snow','led','bat'][k%4]});k++}
+ music=setInterval(()=>beep([392,494,587,494,440,523,659,523][note++%8],0,.25,.035),300)}
+let from;
+addEventListener('pointerdown',e=>{from=[e.clientX,e.clientY];audio()});
+addEventListener('pointerup',e=>{audio();if(!from||e.target.id==='cam'||e.target.id==='playBtn')return;const dx=e.clientX-from[0],dy=e.clientY-from[1];from=null;
+ if(state==='idle')return start();if(state!=='playing'||Math.max(Math.abs(dx),Math.abs(dy))<50)return;
+ if(Math.abs(dx)>Math.abs(dy))lane=Math.max(-1,Math.min(1,lane+Math.sign(dx)));else if(dy<0){jump=.75;slide=0}else{slide=.75;jump=0}});
+
+$('playBtn').onclick=()=>{audio();$('story').classList.add('hide');setTimeout(()=>start(),400)};
+
+const P=z=>{const p=1/(1+3*z);return{p,y:H*.28+H*.56*p}},X=(l,p)=>W/2+l*Math.min(W,600)*.31*p;
+function box(c,x,y,w,h){g.fillStyle=c;g.fillRect(x-w/2,y-h,w,h)}
+function dot(c,x,y,r){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function label(t,x,y,px,c='#fff'){g.fillStyle=c;g.font='bold '+px+'px sans-serif';g.textAlign='center';g.fillText(t,x,y)}
+let shown={short:0,boom:0,chip:0};
+function toast(t){const el=document.createElement('div');el.textContent=t;el.style.cssText='position:fixed;left:50%;top:20%;transform:translateX(-50%);background:#000a;color:#fff;padding:10px 18px;border-radius:20px;font-size:16px;font-weight:bold;pointer-events:none;transition:opacity .5s;z-index:20';document.body.appendChild(el);setTimeout(()=>el.style.opacity=0,1500);setTimeout(()=>el.remove(),2000)}
+
+function thing(o,z){const{p,y}=P(z),cx=X(o.l,p),u=Math.min(W,600)/400*p;
+ if(!shown[o.type]&&o.d-dist<2.5&&o.d-dist>0){shown[o.type]=1;const tips={short:'Свайп ↑ — перепрыгни искрящий резистор!',boom:'Свайп ↓ — подкатись под вздутый конденсатор!',chip:'Свайп ← → — объезжай горящий чип!'};toast(tips[o.type])}
+ // Тень на полу
+ g.fillStyle='#0003';g.beginPath();g.ellipse(cx,y,45*u,12*u,0,0,7);g.fill();
+ 
+ if(o.type==='short'){
+   const gr=g.createLinearGradient(cx-35*u,0,cx+35*u,0);
+   gr.addColorStop(0,'#c8a870');gr.addColorStop(.3,'#f0d8a8');gr.addColorStop(.7,'#e0b97d');gr.addColorStop(1,'#a88850');
+   g.fillStyle=gr;g.fillRect(cx-35*u,y-32*u,70*u,32*u);
+   g.fillStyle='#a88850';g.beginPath();g.ellipse(cx-35*u,y-16*u,6*u,16*u,0,0,7);g.fill();
+   g.fillStyle='#d8b880';g.beginPath();g.ellipse(cx+35*u,y-16*u,6*u,16*u,0,0,7);g.fill();
+   ['#8b4513','#000','#d00'].forEach((c,i)=>{g.fillStyle=c;g.fillRect(cx+(i-1)*18*u-4*u,y-30*u,8*u,28*u)});
+   g.fillStyle='#aaa';g.fillRect(cx-55*u,y-18*u,20*u,4*u);g.fillRect(cx+35*u,y-18*u,20*u,4*u);
+   for(let i=0;i<5;i++){const a=Date.now()/100+i*1.3;dot('#ffdd00',cx+Math.cos(a)*40*u,y-20*u+Math.sin(a*2)*15*u,4*u)}
+   label('⚡',cx,y-45*u,32*u,'#ffdd00');
+ }
+ else if(o.type==='boom'){
+   g.fillStyle='#aaa';g.fillRect(cx-22*u,y-60*u,4*u,60*u);g.fillRect(cx+18*u,y-60*u,4*u,60*u);
+   const gr=g.createLinearGradient(cx-40*u,0,cx+40*u,0);
+   gr.addColorStop(0,'#1a3f8f');gr.addColorStop(.3,'#3a6fd0');gr.addColorStop(.7,'#2456b8');gr.addColorStop(1,'#15307a');
+   g.fillStyle=gr;g.fillRect(cx-40*u,y-75*u,80*u,75*u);
+   g.fillStyle='#2a5fc0';g.beginPath();g.ellipse(cx,y-75*u,40*u,18*u,0,Math.PI,0);g.fill();
+   g.fillStyle='#4a7fe0';g.beginPath();g.ellipse(cx,y-75*u,40*u,18*u,0,0,Math.PI);g.fill();
+   label('💥',cx,y-95*u,28*u);
+   label('470µF',cx,y-115*u,16*u,'#ffdd00');
+ }
+ else if(o.type==='chip'){
+   const gr=g.createLinearGradient(cx-38*u,y-75*u,cx+38*u,y);
+   gr.addColorStop(0,'#333');gr.addColorStop(.5,'#1a1a1a');gr.addColorStop(1,'#0a0a0a');
+   g.fillStyle=gr;g.fillRect(cx-38*u,y-75*u,76*u,75*u);
+   g.fillStyle='#444';g.beginPath();g.moveTo(cx-38*u,y-75*u);g.lineTo(cx-30*u,y-82*u);g.lineTo(cx+30*u,y-82*u);g.lineTo(cx+38*u,y-75*u);g.fill();
+   for(let i=-2;i<3;i++){g.fillStyle='#bbb';g.fillRect(cx-45*u,y-37*u+i*14*u,10*u,5*u);g.fillRect(cx+35*u,y-37*u+i*14*u,10*u,5*u)}
+   label('🔥',cx,y-40*u,36*u);
+ }
+ else if(o.type==='led'){
+   const glow=g.createRadialGradient(cx,y-30*u,0,cx,y-30*u,30*u);
+   glow.addColorStop(0,'#ff4d4d88');glow.addColorStop(1,'#ff4d4d00');
+   g.fillStyle=glow;g.beginPath();g.arc(cx,y-30*u,30*u,0,7);g.fill();
+   const gr=g.createRadialGradient(cx-5*u,y-35*u,2*u,cx,y-30*u,16*u);
+   gr.addColorStop(0,'#ff8888');gr.addColorStop(.5,'#ff4d4d');gr.addColorStop(1,'#cc0000');
+   g.fillStyle=gr;g.beginPath();g.arc(cx,y-30*u,16*u,0,7);g.fill();
+   g.fillStyle='#ddd';g.fillRect(cx-2*u,y-16*u,4*u,16*u);
+   label('✨',cx,y-55*u,20*u);
+ }
+ else if(o.type==='bat'){
+   const gr=g.createLinearGradient(cx-14*u,0,cx+14*u,0);
+   gr.addColorStop(0,'#1a7f4a');gr.addColorStop(.5,'#3fdf8f');gr.addColorStop(1,'#1a7f4a');
+   g.fillStyle=gr;g.fillRect(cx-14*u,y-56*u,28*u,48*u);
+   g.fillStyle='#ddd';g.fillRect(cx-6*u,y-62*u,12*u,7*u);
+   label('+',cx,y-28*u,24*u);
+ }
+ else {
+   label('❄',cx,y-15*u,44*u,'#bfe8ff');
+ }
+}
+function hit(o){if(o.l!==lane)return;
+ if(o.type==='led'){score+=10;o.gone=1;beep(880)}else if(o.type==='snow'){coins++;o.gone=1;beep(1175)}else if(o.type==='bat'){shield=1;o.gone=1;beep(660)}
+ else if(!(o.type==='short'&&jump>0||o.type==='boom'&&slide>0)){if(shield)shield=0;else{hurt=1;score=Math.max(0,score-5)}beep(120,0,.3)}}
+function tree(z){const{p,y}=P(z),u=Math.min(W,600)/400*p;g.fillStyle='#138a5c';
+ for(let i=0;i<3;i++){g.beginPath();g.moveTo(W/2,y-(300-i*70)*u);g.lineTo(W/2+(70+i*30)*u,y-(170-i*70)*u);g.lineTo(W/2-(70+i*30)*u,y-(170-i*70)*u);g.fill()}
+ box('#7a4a24',W/2,y,30*u,32*u);
+ for(let i=0;i<18;i++)dot(lit?['#ffd23f','#ff4d4d','#4dc3ff'][(i+(Date.now()/200|0))%3]:'#556',W/2+Math.sin(i*2.4)*(15+i*5)*u,y-(265-i*12)*u,7*u)}
+
+function play(dt){
+ // Небо/туман
+ const hor=H*.28;
+ const sky=g.createLinearGradient(0,0,0,hor);
+ sky.addColorStop(0,'#0b1b3a');sky.addColorStop(1,'#1a3a6e');
+ g.fillStyle=sky;g.fillRect(0,0,W,hor);
+ // Параллакс-ёлки на горизонте
+ const u0=Math.min(W,600)/400;
+ for(let i=0;i<6;i++){
+   const tx=(i*W/5+dist*20)%(W+100)-50;
+   const ty=hor-20+Math.sin(i*3)*10;
+   g.fillStyle='#0a2a4a';
+   g.beginPath();g.moveTo(tx,ty-40*u0*.5);g.lineTo(tx+15*u0*.5,ty);g.lineTo(tx-15*u0*.5,ty);g.fill();
+ }
+ // Дальний туман
+ const fog=g.createLinearGradient(0,hor-40,0,hor+60);
+ fog.addColorStop(0,'#1a3a6e00');fog.addColorStop(.5,'#c8ddf0aa');fog.addColorStop(1,'#e8f4ff00');
+ g.fillStyle=fog;g.fillRect(0,hor-40,W,100);
+
+ if(dist<END){dist=Math.min(END,dist+dt*(1+.4*dist/END))}else if((lit+=dt)>1.2)return onFinish();
+ jump=Math.max(0,jump-dt);slide=Math.max(0,slide-dt);hurt=Math.max(0,hurt-dt);x+=(lane-x)*Math.min(1,dt*14);
+
+ // Дорожка с градиентом
+ const a=P(3),b=P(-.1);
+ const road=g.createLinearGradient(0,a.y,0,b.y);
+ road.addColorStop(0,'#c8ddf0');road.addColorStop(1,'#f0f8ff');
+ g.fillStyle=road;
+ g.beginPath();g.moveTo(X(-1.5,a.p),a.y);g.lineTo(X(1.5,a.p),a.y);g.lineTo(X(1.5,b.p),b.y);g.lineTo(X(-1.5,b.p),b.y);g.fill();
+ // Боковые сугробы
+ for(const side of[-1,1]){
+   const gx1=X(side*1.5,a.p),gx2=X(side*1.5,b.p);
+   const grad=g.createLinearGradient(gx1,0,gx2,0);
+   grad.addColorStop(0,'#a8c8e0');grad.addColorStop(1,'#d8ecff');
+   g.fillStyle=grad;
+   g.beginPath();g.moveTo(gx1,a.y);g.lineTo(gx2,b.y);g.lineTo(gx2+side*40*Math.min(W,600)/400,b.y);g.lineTo(gx1+side*20*Math.min(W,600)/400,a.y);g.fill();
+ }
+ // Разделители
+ g.strokeStyle='#8ab0d0';g.lineWidth=2;
+ for(const l of[-.5,.5]){g.beginPath();g.moveTo(X(l,a.p),a.y);g.lineTo(X(l,b.p),b.y);g.stroke()}
+
+ if(END-dist<5)tree((END-dist)/2.2+.15);
+ for(const o of[...items].reverse()){if(!o.done&&o.d<=dist){o.done=1;hit(o)}const z=(o.d-dist)/2.2;if(!o.gone&&z>-.15&&z<1.8)thing(o,z)}
+
+ // Персонаж 3D
+ const u=Math.min(W,600)/400,cx=X(x,1),yBase=P(0).y+20*u;
+ const y=yBase-Math.sin(jump/.75*Math.PI)*110*u,k=slide>0?.5:1;
+ const shadowScale=1-Math.sin(jump/.75*Math.PI)*.5;
+ g.fillStyle='#0004';g.beginPath();g.ellipse(cx,yBase,40*u*shadowScale,12*u*shadowScale,0,0,7);g.fill();
+ g.globalAlpha=hurt*10%2>1?.4:1;
+ const bodyGr=g.createRadialGradient(cx-10*u,y-35*u*k,5*u,cx,y-28*u*k,30*u*k);
+ bodyGr.addColorStop(0,'#fff');bodyGr.addColorStop(1,'#d8e4f0');
+ g.fillStyle=bodyGr;g.beginPath();g.arc(cx,y-28*u*k,30*u*k,0,7);g.fill();
+ const headGr=g.createRadialGradient(cx-7*u,y-77*u*k,3*u,cx,y-70*u*k,21*u*k);
+ headGr.addColorStop(0,'#fff');headGr.addColorStop(1,'#d8e4f0');
+ g.fillStyle=headGr;g.beginPath();g.arc(cx,y-70*u*k,21*u*k,0,7);g.fill();
+ box('#7d8da8',cx,y-86*u*k,34*u,18*u*k);
+ box('#ef3f3b',cx,y-103*u*k,24*u,14*u*k);
+ box('#7d8da8',cx,y-117*u*k,3*u,12*u*k);
+ dot('#3ee08f',cx,y-130*u*k,5*u);
+ box('#1d3578',cx,y-48*u*k,36*u,7*u*k);
+ g.globalAlpha=1;
+ if(shield){g.strokeStyle='#3ee08f';g.lineWidth=3;g.beginPath();g.arc(cx,y-55*u*k,70*u*k,0,7);g.stroke()}
+
+ label('Очки '+score+'   ❄ '+coins,W/2,40,20);
+ box('#fff6',W/2,60,W*.6,6);g.fillStyle='#ffd23f';g.fillRect(W*.2,54,W*.6*dist/END,6)
+}
+const flakes=Array.from({length:110},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*3}));let burst=[],last=0;
+function onFinish(){state='win';clearInterval(music);document.body.classList.add('win');m.play();
+ beep(1760,0,.8,.25);[523,659,784,1047].forEach((f,i)=>beep(f,.3+i*.16,i<3?.2:1,.2));
+ for(let i=0;i<150;i++){const a=Math.random()*7,v=2+Math.random()*9;burst.push({x:W/2,y:H/2,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1})}}
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+ if(state==='playing'){g.clearRect(0,0,W,H);play(dt)}
+ s.clearRect(0,0,W,H);s.fillStyle='#fff';
+ for(const f of flakes){f.y=(f.y+dt*f.r*.04)%1;s.beginPath();s.arc((f.x+.01*Math.sin(f.y*20))*W,f.y*H,f.r,0,7);s.fill()}
+ burst=burst.filter(q=>q.l>0);for(const q of burst){q.x+=q.vx;q.y+=q.vy;q.vx*=.96;q.vy=q.vy*.96+.12;s.globalAlpha=q.l;q.l-=dt*.6;s.fillText('❄',q.x,q.y)}s.globalAlpha=1;
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></html>
