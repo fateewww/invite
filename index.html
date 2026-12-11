@@ -4,7 +4,15 @@
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0b1b3a;font-family:sans-serif}
 video,model-viewer{position:fixed;inset:0;width:100%;height:100%}video{object-fit:cover}model-viewer{background:transparent;--poster-color:transparent}
 button{position:fixed;left:50%;transform:translateX(-50%);padding:14px 22px;border:0;border-radius:40px;background:#ef3f3b;color:#fff;font-size:16px;white-space:nowrap}
-#cam{top:50%}model-viewer:not(.on){opacity:0;pointer-events:none}</style>
+#cam{top:50%}model-viewer:not(.on){opacity:0;pointer-events:none}model-viewer{height:56%}#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#game{position:fixed;left:0;right:0;bottom:0;height:44%;display:none;flex-direction:column;align-items:center;padding-bottom:env(safe-area-inset-bottom,0px)}
+model-viewer.on~#game{display:flex}#tree{flex:1;min-height:0}
+#tree circle{fill:#667;transition:fill .4s}.lit #tree circle{fill:#ffd23f;animation:bl .7s infinite alternate}.lit #tree circle:nth-of-type(even){fill:#ff4d4d;animation-delay:.35s}
+@keyframes bl{to{opacity:.35}}
+#sch{width:96%;max-width:460px;background:rgba(11,27,58,.82);border-radius:18px;margin-bottom:10px}
+.w{stroke:#8894a8;stroke-width:4;fill:none}.w.go{stroke:#3ee08f}.el{cursor:pointer;stroke:#fff;stroke-width:3;fill:none}.el.go{stroke:#3ee08f}
+.lit .led{fill:#ffd23f}.bad{animation:sh .3s}@keyframes sh{50%{opacity:.2}}
+text{fill:#fff;font:12px sans-serif;text-anchor:middle;stroke:none}</style>
 <video id="v" autoplay muted playsinline></video>
 <model-viewer src="inkotech_newyear.glb" camera-controls disable-pan camera-orbit="0deg 90deg 150%" min-camera-orbit="auto auto 60%" max-camera-orbit="auto auto 600%" max-field-of-view="60deg" touch-action="none"></model-viewer>
 <button id="cam" hidden>Включить камеру</button>
@@ -17,4 +25,32 @@ m.addEventListener('load',move);
 const back=()=>{if(!document.hidden&&!v.srcObject)start()};
 document.addEventListener('visibilitychange',back);window.addEventListener('focus',back);
 b.onclick=start;start();
+</script><div id="game">
+<svg id="tree" viewBox="0 0 100 120"><path d="M50 4 72 38H60L82 70H66L92 106H8L34 70H18L40 38H28Z" fill="#138a5c"/><rect x="43" y="106" width="14" height="12" fill="#7a4a24"/>
+<circle cx="50" cy="20" r="4"/><circle cx="42" cy="35" r="4"/><circle cx="61" cy="48" r="4"/><circle cx="38" cy="62" r="4"/><circle cx="68" cy="77" r="4"/><circle cx="48" cy="82" r="4"/><circle cx="28" cy="95" r="4"/><circle cx="65" cy="97" r="4"/></svg>
+<svg id="sch" viewBox="0 0 360 140"><text id="hint" x="180" y="22" style="font-size:15px"></text>
+<path class="w" d="M62 70H108"/><path class="w" d="M152 70H196"/><path class="w" d="M240 70H284"/><path class="w" d="M328 70H348V128H12V70H18"/>
+<g class="el"><rect x="14" y="45" width="52" height="50" fill="transparent" stroke="none"/><path d="M18 70H34M34 50V90M46 60V80M46 70H62"/><text x="40" y="112">Батарейка</text></g>
+<g class="el"><rect x="108" y="58" width="44" height="24" fill="transparent"/><text x="130" y="112">Резистор</text></g>
+<g class="el"><rect x="194" y="46" width="48" height="48" fill="transparent" stroke="none"/><path class="led" d="M204 56V84L230 70Z"/><path d="M230 56V84M196 70H204M230 70H240M222 52l8-9M232 58l8-9"/><text x="218" y="112">Светодиод</text></g>
+<g class="el"><circle cx="306" cy="70" r="22" fill="transparent"/><path d="M306 54V86M292 62l28 16M292 78l28-16"/><text x="306" y="112">Ключ</text></g>
+</svg></div><canvas id="fx"></canvas>
+<script>
+const els=[...document.querySelectorAll('.el')],ws=document.querySelectorAll('.w'),hint=document.getElementById('hint'),game=document.getElementById('game');
+const names=['батарейку','резистор','светодиод','снежинку-ключ'];let step=0;
+const say=()=>hint.textContent=step<4?'Соберите цепь: нажмите на '+names[step]:'Ёлка горит! С Новым годом!';
+els.forEach((el,i)=>el.onclick=()=>{
+ if(step===4){step=0;els.concat([...ws]).forEach(e=>e.classList.remove('go'));game.classList.remove('lit');say();return}
+ if(i!==step){el.classList.remove('bad');void el.getBBox();el.classList.add('bad');return}
+ el.classList.add('go');if(i)ws[i-1].classList.add('go');step++;
+ if(step===4){ws[3].classList.add('go');game.classList.add('lit');salute()}say()});
+say();
+const cv=document.getElementById('fx'),c=cv.getContext('2d');
+function salute(){cv.width=innerWidth;cv.height=innerHeight;let p=[],n=0,f=0;
+ (function tick(){if(f%20===0&&n<6){n++;const x=cv.width*(.15+.7*Math.random()),y=cv.height*(.12+.4*Math.random());
+   for(let k=0;k<45;k++){const a=Math.random()*7,v=1+Math.random()*4;p.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:90})}}
+  f++;c.clearRect(0,0,cv.width,cv.height);c.fillStyle='#fff';p=p.filter(q=>q.l>0);
+  for(const q of p){q.x+=q.vx;q.y+=q.vy;q.vx*=.97;q.vy=q.vy*.97+.06;c.globalAlpha=q.l--/90;c.font='14px sans-serif';c.fillText('❄',q.x,q.y)}
+  if(p.length||n<6)requestAnimationFrame(tick)})()}
 </script></html>
+
