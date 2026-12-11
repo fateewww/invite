@@ -6,7 +6,7 @@ video,model-viewer{position:fixed;inset:0;width:100%;height:100%}video{object-fi
 button{position:fixed;left:50%;transform:translateX(-50%);padding:14px 22px;border:0;border-radius:40px;background:#ef3f3b;color:#fff;font-size:16px;white-space:nowrap}
 #cam{top:50%}model-viewer:not(.on){opacity:0;pointer-events:none}#ar{bottom:32px}</style>
 <video id="v" autoplay muted playsinline></video>
-<model-viewer src="inkotech_newyear.glb" ios-src="inkotech_newyear.usdz" ar ar-modes="scene-viewer webxr quick-look" camera-controls disable-pan camera-orbit="0deg 90deg auto">
+<model-viewer src="inkotech_newyear.glb" ios-src="inkotech_newyear.usdz" ar ar-modes="scene-viewer webxr quick-look" camera-controls disable-pan camera-orbit="0deg 90deg 150%" min-camera-orbit="auto auto 60%" max-camera-orbit="auto auto 600%" max-field-of-view="60deg" touch-action="none">
 <button id="ar" slot="ar-button">Поставить на стол</button></model-viewer>
 <button id="cam" hidden>Включить камеру</button>
 <script>
@@ -16,5 +16,9 @@ const m=document.querySelector('model-viewer');
 function move(){if(v.srcObject&&m.loaded)m.play()}
 m.addEventListener('load',move);
 m.addEventListener('ar-status',e=>{if(e.detail.status==='session-started')m.play()});
+document.getElementById('ar').addEventListener('click',()=>{if(v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null}},true);
+const back=()=>{if(!document.hidden&&!v.srcObject)start()};
+document.addEventListener('visibilitychange',back);window.addEventListener('focus',back);
+m.addEventListener('ar-status',e=>{if(e.detail.status!=='session-started'&&e.detail.status!=='object-placed')back()});
 b.onclick=start;start();
 </script></html>
