@@ -12,8 +12,9 @@ video,canvas,model-viewer,#glow,#flash{position:fixed;inset:0;width:100%;height:
 #cam{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);padding:12px 20px;border:0;border-radius:30px;background:#ef3f3b;color:#fff}
 #story{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1b3acc;backdrop-filter:blur(6px);z-index:10;transition:opacity .4s}
 #story.hide{opacity:0;pointer-events:none}
-.story-box{max-width:360px;margin:16px;padding:24px;padding-top:50px;background:rgba(18,42,92,.7);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.15);border-radius:20px;color:#fff;box-shadow:0 8px 32px #0008;text-align:left;position:relative}
-.logo-corner{position:absolute;top:16px;left:16px;height:28px;max-width:140px;object-fit:contain}
+.story-box{max-width:360px;margin:16px;padding:24px;padding-top:56px;background:rgba(18,42,92,.7);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.15);border-radius:20px;color:#fff;box-shadow:0 8px 32px #0008;text-align:left;position:relative}
+/* Обновленный логотип: белая подложка и тень */
+.logo-corner{position:absolute;top:12px;left:12px;height:32px;width:auto;max-width:140px;object-fit:contain;background:#ffffff;padding:4px 8px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.3)}
 .story-box h2{margin:8px 0 12px;font-size:20px;text-align:center}
 .story-box p{margin:0 0 16px;font-size:14px;line-height:1.4;opacity:.9}
 .story-emoji{font-size:56px;text-align:center;animation:bob 1.6s infinite alternate}
@@ -23,7 +24,6 @@ video,canvas,model-viewer,#glow,#flash{position:fixed;inset:0;width:100%;height:
 .legend-row{display:flex;justify-content:space-between;padding:3px 0;opacity:.9}
 #playBtn{display:block;width:100%;margin-top:16px;padding:14px;border:0;border-radius:30px;background:#ef3f3b;color:#fff;font-size:18px;font-weight:bold}
 #playBtn:active{transform:scale(.97)}
-.logo-title text{font-weight:900}
 </style>
 <video id="v" autoplay muted playsinline></video><canvas id="game"></canvas><div id="glow"></div>
 <model-viewer src="inkotech_newyear.glb" camera-controls disable-pan camera-orbit="0deg 90deg 150%" max-camera-orbit="auto auto 600%" max-field-of-view="60deg" touch-action="none"></model-viewer>
@@ -33,7 +33,7 @@ video,canvas,model-viewer,#glow,#flash{position:fixed;inset:0;width:100%;height:
 <!-- Предистория -->
 <div id="story">
   <div class="story-box">
-    <!-- Логотип теперь вшит в Base64 -->
+    <!-- Логотип с белой подложкой -->
     <img class="logo-corner" src="logo.png" alt="Инкотех">
     
     <div class="story-emoji">⛄</div>
