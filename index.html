@@ -36,11 +36,11 @@ video,canvas,model-viewer,#glow,#flash{position:fixed;inset:0;width:100%;height:
     <h2>Снеговик-робот спешит на <span style="color:#3ee08f">Инко</span><span style="color:#4dc3ff">Ёлку</span>!</h2>
     <p>Он потерял свои детали по дороге. Помоги ему добраться до ёлки-хаба и собрать электронные компоненты!</p>
     <div class="legend">
-      <div class="legend-title">✅ Собирай:</div>
+      <div class="legend-title">✅ Собирай (Зеленое):</div>
       <div class="legend-row"><span>🔴 LED ✨</span> +10 очков</div>
       <div class="legend-row"><span>❄️ Снежинка</span> валюта</div>
       <div class="legend-row"><span>🔋 Батарейка</span> щит</div>
-      <div class="legend-title" style="margin-top:12px;color:#ff4d4d">❌ Избегай (ОПАСНО!):</div>
+      <div class="legend-title" style="margin-top:12px;color:#ff4d4d">❌ Избегай (Красное):</div>
       <div class="legend-row"><span>⚡ Искрящий резистор</span> свайп ↑ — перепрыгни и разряди</div>
       <div class="legend-row"><span>💥 Вздутый конденсатор</span> свайп ↓ — подкатись и разряди</div>
       <div class="legend-row"><span>🔥 Горящий чип</span> свайп ← → — объезжай</div>
@@ -86,7 +86,7 @@ function thing(o,z){const{p,y}=P(z),cx=X(o.l,p),u=Math.min(W,600)/400*p;
  g.fillStyle = shadowGr;
  g.beginPath(); g.ellipse(cx, y, 45*u, 12*u, 0, 0, 7); g.fill();
 
- // МАКСИМАЛЬНО ПОНЯТНАЯ ОПАСНОСТЬ
+ // МАКСИМАЛЬНО ПОНЯТНАЯ ОПАСНОСТЬ (КРАСНОЕ)
  if(o.discharged){
    g.globalAlpha = 0.4;
    g.strokeStyle='#888';g.lineWidth=2*u;
@@ -100,16 +100,34 @@ function thing(o,z){const{p,y}=P(z),cx=X(o.l,p),u=Math.min(W,600)/400*p;
    aura.addColorStop(1,'rgba(255,0,0,0)');
    g.fillStyle=aura;g.beginPath();g.arc(cx,y-30*u,70*u,0,7);g.fill();
 
-   const tY = y - 100*u; 
+   const tY = y - 90*u; 
    g.fillStyle='#ff0000';
-   g.beginPath();g.moveTo(cx,tY-15*u);g.lineTo(cx+15*u,tY+10*u);g.lineTo(cx-15*u,tY+10*u);g.fill();
+   g.beginPath(); g.arc(cx, tY, 12*u, 0, 7); g.fill();
    g.fillStyle='#fff';
-   g.font='bold '+18*u+'px sans-serif'; g.textAlign='center'; g.fillText('!', cx, tY+7*u);
+   g.font='bold '+14*u+'px sans-serif'; g.textAlign='center'; g.fillText('✖', cx, tY+5*u);
 
    g.fillStyle='rgba(255,0,0,0.15)';
    g.beginPath();g.ellipse(cx,y,50*u,15*u,0,0,7);g.fill();
    g.strokeStyle='rgba(255,0,0,0.5)';g.lineWidth=2*u;
    g.beginPath();g.ellipse(cx,y,50*u,15*u,0,0,7);g.stroke();
+ }
+ // ЗЕЛЕНАЯ АУРА ДЛЯ БОНУСОВ (СОБИРАЕМ)
+ else if(['led','bat','snow'].includes(o.type)){
+   const pulse = (Math.sin(Date.now()/150) + 1) / 2;
+   const aura=g.createRadialGradient(cx,y-30*u,0,cx,y-30*u,60*u);
+   aura.addColorStop(0,`rgba(62,224,143,${0.15 + pulse*0.25})`); 
+   aura.addColorStop(1,'rgba(62,224,143,0)');
+   g.fillStyle=aura;g.beginPath();g.arc(cx,y-30*u,60*u,0,7);g.fill();
+
+   const tY = y - 90*u; 
+   g.fillStyle='#3ee08f';
+   g.beginPath(); g.arc(cx, tY, 12*u, 0, 7); g.fill();
+   g.fillStyle='#0b1b3a';
+   g.fillRect(cx-2*u, tY-6*u, 4*u, 12*u);
+   g.fillRect(cx-6*u, tY-2*u, 12*u, 4*u);
+
+   g.fillStyle='rgba(62,224,143,0.15)';
+   g.beginPath();g.ellipse(cx,y,40*u,12*u,0,0,7);g.fill();
  }
 
  if(o.type==='short'){
@@ -134,14 +152,10 @@ function thing(o,z){const{p,y}=P(z),cx=X(o.l,p),u=Math.min(W,600)/400*p;
    label('470µF',cx,y-115*u,16*u,'#ffdd00');
  }
  else if(o.type==='chip'){
-   // Боковые грани (3D)
    g.fillStyle='#111'; g.beginPath(); g.moveTo(cx-38*u, y-75*u); g.lineTo(cx-38*u, y); g.lineTo(cx+38*u, y); g.lineTo(cx+38*u, y-75*u); g.fill();
-   // Верхняя грань
    const gr=g.createLinearGradient(cx-38*u,y-75*u,cx+38*u,y-75*u);
    gr.addColorStop(0,'#444');gr.addColorStop(.5,'#2a2a2a');gr.addColorStop(1,'#111');
    g.fillStyle=gr; g.beginPath(); g.ellipse(cx, y-75*u, 38*u, 14*u, 0, 0, 7); g.fill();
-   
-   // Ножки
    for(let i=-2;i<3;i++){
      g.fillStyle='#ccc'; g.fillRect(cx-45*u,y-37*u+i*14*u,10*u,5*u);
      g.fillRect(cx+35*u,y-37*u+i*14*u,10*u,5*u);
@@ -195,12 +209,10 @@ function tree(z){const{p,y}=P(z),u=Math.min(W,600)/400*p;g.fillStyle='#138a5c';
  for(let i=0;i<18;i++)dot(lit?['#ffd23f','#ff4d4d','#4dc3ff'][(i+(Date.now()/200|0))%3]:'#556',W/2+Math.sin(i*2.4)*(15+i*5)*u,y-(265-i*12)*u,7*u)}
 
 function play(dt){
- // Небо/туман
  const hor=H*.28;
  const sky=g.createLinearGradient(0,0,0,hor);
  sky.addColorStop(0,'#0b1b3a');sky.addColorStop(1,'#1a3a6e');
  g.fillStyle=sky;g.fillRect(0,0,W,hor);
- // Параллакс-ёлки на горизонте
  const u0=Math.min(W,600)/400;
  for(let i=0;i<6;i++){
    const tx=(i*W/5+dist*20)%(W+100)-50;
@@ -208,7 +220,6 @@ function play(dt){
    g.fillStyle='#0a2a4a';
    g.beginPath();g.moveTo(tx,ty-40*u0*.5);g.lineTo(tx+15*u0*.5,ty);g.lineTo(tx-15*u0*.5,ty);g.fill();
  }
- // Дальний туман
  const fog=g.createLinearGradient(0,hor-40,0,hor+60);
  fog.addColorStop(0,'#1a3a6e00');fog.addColorStop(.5,'#c8ddf0aa');fog.addColorStop(1,'#e8f4ff00');
  g.fillStyle=fog;g.fillRect(0,hor-40,W,100);
@@ -216,7 +227,6 @@ function play(dt){
  if(dist<END){dist=Math.min(END,dist+dt*(1+.4*dist/END))}else if((lit+=dt)>1.2)return onFinish();
  jump=Math.max(0,jump-dt);slide=Math.max(0,slide-dt);hurt=Math.max(0,hurt-dt);x+=(lane-x)*Math.min(1,dt*14);
 
- // === Дорожка с эффектом Glassmorphism ===
  const a=P(3),b=P(-.1);
  g.fillStyle='rgba(255,255,255,0.15)';
  g.beginPath();g.moveTo(X(-1.5,a.p),a.y);g.lineTo(X(1.5,a.p),a.y);g.lineTo(X(1.5,b.p),b.y);g.lineTo(X(-1.5,b.p),b.y);g.fill();
@@ -238,7 +248,6 @@ function play(dt){
  if(END-dist<5)tree((END-dist)/2.2+.15);
  for(const o of[...items].reverse()){if(!o.done&&o.d<=dist){o.done=1;hit(o)}const z=(o.d-dist)/2.2;if(!o.gone&&z>-.15&&z<1.8)thing(o,z)}
 
- // Персонаж 3D
  const u=Math.min(W,600)/400,cx=X(x,1),yBase=P(0).y+20*u;
  const y=yBase-Math.sin(jump/.75*Math.PI)*110*u,k=slide>0?.5:1;
  const shadowScale=1-Math.sin(jump/.75*Math.PI)*.5;
