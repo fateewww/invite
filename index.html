@@ -4,8 +4,8 @@
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0b1b3a;font-family:sans-serif}
 video,model-viewer{position:fixed;inset:0;width:100%;height:100%}video{object-fit:cover}model-viewer{background:transparent;--poster-color:transparent}
 button{position:fixed;left:50%;transform:translateX(-50%);padding:14px 22px;border:0;border-radius:40px;background:#ef3f3b;color:#fff;font-size:16px;white-space:nowrap}
-#cam{top:50%}model-viewer:not(.on){opacity:0;pointer-events:none}model-viewer{height:56%}#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-#game{position:fixed;left:0;right:0;bottom:0;height:44%;display:none;flex-direction:column;align-items:center;padding-bottom:env(safe-area-inset-bottom,0px)}
+#cam{top:50%}model-viewer:not(.on){opacity:0;pointer-events:none}body:not(.done) model-viewer{opacity:0;pointer-events:none}body.done #game{display:none!important}#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#game{position:fixed;left:0;right:0;bottom:0;height:85%;display:none;flex-direction:column;align-items:center;padding-bottom:env(safe-area-inset-bottom,0px)}
 model-viewer.on~#game{display:flex}#tree{flex:1;min-height:0}
 #tree circle{fill:#667;transition:fill .4s}.lit #tree circle{fill:#ffd23f;animation:bl .7s infinite alternate}.lit #tree circle:nth-of-type(even){fill:#ff4d4d;animation-delay:.35s}
 @keyframes bl{to{opacity:.35}}
@@ -40,10 +40,10 @@ const els=[...document.querySelectorAll('.el')],ws=document.querySelectorAll('.w
 const names=['батарейку','резистор','светодиод','снежинку-ключ'];let step=0;
 const say=()=>hint.textContent=step<4?'Соберите цепь: нажмите на '+names[step]:'Ёлка горит! С Новым годом!';
 els.forEach((el,i)=>el.onclick=()=>{
- if(step===4){step=0;els.concat([...ws]).forEach(e=>e.classList.remove('go'));game.classList.remove('lit');say();return}
+ if(step===4)return;
  if(i!==step){el.classList.remove('bad');void el.getBBox();el.classList.add('bad');return}
  el.classList.add('go');if(i)ws[i-1].classList.add('go');step++;
- if(step===4){ws[3].classList.add('go');game.classList.add('lit');salute()}say()});
+ if(step===4){ws[3].classList.add('go');game.classList.add('lit');salute();setTimeout(()=>{document.body.classList.add('done');salute()},3000)}say()});
 say();
 const cv=document.getElementById('fx'),c=cv.getContext('2d');
 function salute(){cv.width=innerWidth;cv.height=innerHeight;let p=[],n=0,f=0;
